@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Escrow Hub · Secure Transactions + Live Chat & Screen Share</title>
+    <!-- Tailwind + Font Awesome + Google Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(145deg, #f1f5f9 0%, #e6edf4 100%); }
+        .escrow-card { transition: transform 0.2s, box-shadow 0.2s; }
+        .escrow-card:hover { transform: translateY(-3px); box-shadow: 0 20px 25px -12px rgba(0,0,0,0.15); }
+        .chat-message { animation: fadeSlide 0.2s ease; }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .screen-share-container video {
+            border-radius: 1rem;
+            background: #0f172a;
+            object-fit: cover;
+            width: 100%;
+            max-height: 240px;
+        }
+        .action-btn:active { transform: scale(0.97); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+    </style>
+</head>
+<body class="antialiased">
+
+<div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
+    <!-- header + role selector (enhanced with escrow officer) -->
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-700 p-2.5 rounded-2xl shadow-lg">
+                <i class="fas fa-handshake text-white text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl md:text-3xl font-extrabold bg-gradient-to-r from-indigo-900 to-sky-700 bg-clip-text text-transparent">Escrow Vault <span class="text-sm font-normal text-gray-500">+ Live collaboration</span></h1>
+                <p class="text-gray-600 text-sm">Secure deposits · Role chat · Screen sharing</p>
+            </div>
+        </div>
+        <div class="bg-white/70 backdrop-blur rounded-2xl p-3 shadow-sm border flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2"><i class="fas fa-user-tag text-indigo-500"></i><span class="text-sm font-medium">Act as:</span></div>
+            <input type="text" id="currentUserName" placeholder="Your name" class="border border-gray-300 rounded-xl px-3 py-1.5 text-sm w-32 focus:ring-2 focus:ring-indigo-300">
+            <select id="currentUserRole" class="border border-gray-300 rounded-xl px-3 py-1.5 text-sm bg-white">
+                <option value="buyer">🛒 Buyer</option>
+                <option value="seller">📦 Seller</option>
+                <option value="escrow">⚖️ Escrow Officer</option>
+            </select>
+            <div class="text-xs text-gray-500 bg-gray-100 px-3 py-1.5 rounded-full"><i class="fas fa-info-circle"></i> Name + role = actions & chat</div>
+        </div>
+    </div>
+
+    <!-- main two-column layout: escrow list (left) + chat & screen share (right) -->
+    <div class="flex flex-col xl:flex-row gap-6">
+        <!-- LEFT: Escrow transactions area -->
+        <div class="flex-1 min-w-0">
+            <div class="bg-white/50 rounded-2xl p-4 mb-4 flex flex-wrap justify-between items-center gap-3 shadow-sm">
+                <div class="flex gap-3">
+                    <div class="bg-white rounded-xl px-4 py-1.5 shadow"><span class="text-sm text-gray-500">Total escrows</span> <span id="totalEscrowsCount" class="font-bold ml-1">0</span></div>
+                    <div class="bg-white rounded-xl px-4 py-1.5 shadow"><span class="text-sm text-gray-500">Active</span> <span id="activeEscrowsCount" class="font-bold text-indigo-600 ml-1">0</span></div>
+                </div>
+                <button id="resetDemoBtn" class="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-1.5 rounded-xl transition flex items-center gap-2"><i class="fas fa-sync-alt"></i> Reset demo</button>
+            </div>
+
+            <!-- create escrow card -->
+            <div class="bg-white rounded-2xl shadow-md border p-5 mb-6">
+                <div class="flex items-center gap-2 mb-4"><i class="fas fa-file-contract text-emerald-600"></i><h2 class="font-bold text-gray-800">New escrow agreement</h2></div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input type="text" id="newBuyer" placeholder="Buyer name" class="border rounded-xl px-4 py-2">
+                    <input type="text" id="newSeller" placeholder="Seller name" class="border rounded-xl px-4 py-2">
+                    <input type="number" id="newAmount" placeholder="Amount USD" step="0.01" min="0.01" class="border rounded-xl px-4 py-2">
+                    <button id="createEscrowBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-2 font-semibold flex items-center justify-center gap-2"><i class="fas fa-plus-circle"></i> Create</button>
+                </div>
+            </div>
+
+            <!-- escrow cards grid -->
+            <div id="escrowListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- dynamic escrows -->
+            </div>
+        </div>
+
+        <!-- RIGHT: Unified communication hub (Chat + Screen Share) -->
+        <div class="w-full xl:w-[420px] flex flex-col gap-5">
+            <!-- CHAT CARD -->
+            <div class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden flex flex-col h-[460px]">
+                <div class="bg-gradient-to-r from-indigo-50 to-sky-50 px-5 py-3 border-b flex items-center gap-2">
+                    <i class="fas fa-comments text-indigo-600"></i>
+                    <span class="font-semibold text-gray-700">Live conversation · Buyer / Seller / Escrow</span>
+                    <span id="chatBadge" class="ml-auto text-xs bg-indigo-100 px-2 py-0.5 rounded-full">connected</span>
+                </div>
+                <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-gray-50">
+                    <div class="text-center text-gray-400 text-sm py-6"><i class="fas fa-comment-dots"></i> No messages yet. Start the discussion!</div>
+                </div>
+                <div class="p-3 border-t bg-white">
+                    <div class="flex gap-2">
+                        <input type="text" id="chatInput" placeholder="Type a message..." class="flex-1 border rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-300 outline-none">
+                        <button id="sendChatBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 rounded-xl transition"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                    <div class="flex justify-between mt-2 text-xs text-gray-400 px-1">
+                        <span><i class="fas fa-user-check"></i> messages appear with your current role/name</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN SHARE CARD (Ultraview / WhatsApp style) -->
+            <div class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden">
+                <div class="bg-gray-800 text-white px-5 py-3 flex justify-between items-center">
+                    <div class="flex items-center gap-2"><i class="fas fa-desktop"></i><span class="font-medium">Screen share studio</span></div>
+                    <div class="flex gap-2">
+                        <button id="startScreenShareBtn" class="text-xs bg-emerald-500 hover:bg-emerald-600 px-3 py-1.5 rounded-lg transition flex items-center gap-1"><i class="fas fa-share-alt"></i> Share screen</button>
+                        <button id="stopScreenShareBtn" class="text-xs bg-gray-600 hover:bg-gray-700 px-3 py-1.5 rounded-lg transition"><i class="fas fa-stop"></i> Stop</button>
+                    </div>
+                </div>
+                <div class="p-3 bg-black/5 screen-share-container">
+                    <video id="screenShareVideo" autoplay playsinline muted class="w-full rounded-xl border shadow-inner" style="background:#1e293b; min-height: 180px;"></video>
+                    <p class="text-center text-xs text-gray-500 mt-2"><i class="fas fa-info-circle"></i> Click "Share screen" → select window/tab → broadcast live. Anyone in this room sees the shared content (local preview).</p>
+                </div>
+            </div>
+            <!-- simple instructions note -->
+            <div class="text-xs text-gray-500 text-center bg-white/40 rounded-xl p-2">
+                <i class="fas fa-shield-alt"></i> Escrow actions: deposit, delivery, release, refund based on your role & name matching.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ------------------- ESCROW STATE (same powerful logic) -------------------
+    let escrows = [];
+    let nextId = 100;
+    let activityLog = []; // internal log also reflected in chat? We'll keep chat separate
+
+    // Chat messages array: each { senderName, senderRole, text, timestamp }
+    let chatMessages = [];
+
+    // Screen share stream reference
+    let screenStream = null;
+
+    // DOM elements
+    const escrowContainer = document.getElementById('escrowListContainer');
+    const totalSpan = document.getElementById('totalEscrowsCount');
+    const activeSpan = document.getElementById('activeEscrowsCount');
+    const resetBtn = document.getElementById('resetDemoBtn');
+    const createBtn = document.getElementById('createEscrowBtn');
+    const newBuyer = document.getElementById('newBuyer');
+    const newSeller = document.getElementById('newSeller');
+    const newAmount = document.getElementById('newAmount');
+    const userNameInput = document.getElementById('currentUserName');
+    const userRoleSelect = document.getElementById('currentUserRole');
+    const chatMessagesDiv = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendChatBtn = document.getElementById('sendChatBtn');
+    const startShareBtn = document.getElementById('startScreenShareBtn');
+    const stopShareBtn = document.getElementById('stopScreenShareBtn');
+    const screenVideo = document.getElementById('screenShareVideo');
+
+    // status meta for escrow cards
+    const statusMeta = {
+        pending: { label: "Awaiting deposit", color: "bg-amber-100 text-amber-800", icon: "fa-hourglass-half" },
+        funded: { label: "Funded in escrow", color: "bg-blue-100 text-blue-800", icon: "fa-coins" },
+        delivered: { label: "Delivered", color: "bg-purple-100 text-purple-800", icon: "fa-truck-fast" },
+        completed: { label: "Completed ✓", color: "bg-emerald-100 text-emerald-800", icon: "fa-check-circle" },
+        refunded: { label: "Refunded", color: "bg-rose-100 text-rose-700", icon: "fa-arrow-rotate-left" }
+    };
+
+    // Helper: save & load localStorage
+    function saveToLocal() { localStorage.setItem('escrow_chat_data', JSON.stringify({ escrows, nextId, chatMessages })); }
+    function loadFromLocal() {
+        try {
+            const raw = localStorage.getItem('escrow_chat_data');
+            if (raw) {
+                const data = JSON.parse(raw);
+                if (data.escrows) escrows = data.escrows;
+                if (data.nextId) nextId = data.nextId;
+                if (data.chatMessages) chatMessages = data.chatMessages;
+                return true;
+            }
+        } catch(e) {}
+        return false;
+    }
+
+    function addChatMessage(senderName, senderRole, text, isSystem = false) {
+        if (!text.trim() && !isSystem) return;
+        const msg = {
+            senderName: senderName || "System",
+            senderRole: senderRole || "system",
+            text: isSystem ? text : text.trim(),
+            timestamp: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }),
+            isSystem
+        };
+        chatMessages.push(msg);
+        if (chatMessages.length > 80) chatMessages.shift();
+        renderChat();
+        saveToLocal();
+    }
+
+    function renderChat() {
+        if (!chatMessagesDiv) return;
+        if (chatMessages.length === 0) {
+            chatMessagesDiv.innerHTML = `<div class="text-center text-gray-400 text-sm py-6"><i class="fas fa-comment-dots"></i> No messages yet. Start the discussion!</div>`;
+            return;
+        }
+        chatMessagesDiv.innerHTML = chatMessages.map(msg => {
+            const roleColor = msg.senderRole === 'buyer' ? 'bg-blue-50 border-l-4 border-blue-400' :
+                              (msg.senderRole === 'seller' ? 'bg-emerald-50 border-l-4 border-emerald-400' :
+                              (msg.senderRole === 'escrow' ? 'bg-indigo-50 border-l-4 border-indigo-400' : 'bg-gray-50 border-l-4 border-gray-400'));
+            const roleIcon = msg.senderRole === 'buyer' ? '🛒' : (msg.senderRole === 'seller' ? '📦' : (msg.senderRole === 'escrow' ? '⚖️' : '🤖'));
+            return `<div class="chat-message p-2 rounded-xl ${roleColor} bg-opacity-80 shadow-sm text-sm">
+                        <div class="flex items-center gap-2 flex-wrap"><span class="font-semibold text-gray-800">${escapeHtml(msg.senderName)}</span> 
+                        <span class="text-xs text-gray-500"><i class="far fa-clock"></i> ${msg.timestamp}</span>
+                        <span class="text-[11px] bg-white/70 px-2 py-0.5 rounded-full">${roleIcon} ${msg.senderRole}</span></div>
+                        <div class="text-gray-700 mt-1 pl-1">${escapeHtml(msg.text)}</div>
+                    </div>`;
+        }).join('');
+        chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+    }
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    function getCurrentContext() {
+        let name = userNameInput.value.trim();
+        if (name === "") name = "Guest";
+        const role = userRoleSelect.value;
+        return { name, role };
+    }
+
+    // ESCROW CORE ACTIONS (with logs to chat)
+    function depositEscrow(id) {
+        const escrow = escrows.find(e => e.id === id);
+        if (!escrow) return;
+        const { name, role } = getCurrentContext();
+        if (escrow.status !== 'pending') { addChatMessage("System", "system", `❌ Deposit failed: escrow #${id} status is ${escrow.status}.`, true); return false; }
+        if (role !== 'buyer') { addChatMessage("System", "system", `⛔ Only buyer can deposit. You are ${role}.`, true); return false; }
+        if (name !== escrow.buyer) { addChatMessage("System", "system", `Deposit error: buyer name mismatch. Expected "${escrow.buyer}"`, true); return false; }
+        escrow.status = 'funded';
+        saveToLocal();
+        addChatMessage("🔔 System", "system", `💰 ${escrow.buyer} deposited $${escrow.amount.toFixed(2)} into escrow #${escrow.id}. Seller: ${escrow.seller}`, true);
+        renderEscrows();
+        updateStats();
+        return true;
+    }
+    function markDelivered(id) {
+        const escrow = escrows.find(e => e.id === id);
+        if (!escrow) return;
+        const { name, role } = getCurrentContext();
+        if (escrow.status !== 'funded') { addChatMessage("System", "system", `❌ Cannot mark delivered: escrow #${id} is ${escrow.status}`, true); return false; }
+        if (role !== 'seller') { addChatMessage("System", "system", `Only seller can mark delivered.`, true); return false; }
+        if (name !== escrow.seller) { addChatMessage("System", "system", `Seller name mismatch.`, true); return false; }
+        escrow.status = 'delivered';
+        saveToLocal();
+        addChatMessage("System", "system", `📦 ${escrow.seller} marked order as delivered for escrow #${escrow.id}. Awaiting buyer release.`, true);
+        renderEscrows();
+        updateStats();
+        return true;
+    }
+    function releasePayment(id) {
+        const escrow = escrows.find(e => e.id === id);
+        if (!escrow) return;
+        const { name, role } = getCurrentContext();
+        if (escrow.status !== 'delivered') { addChatMessage("System", "system", `Release error: status must be delivered.`, true); return false; }
+        if (role !== 'buyer') { addChatMessage("System", "system", `Only buyer can release funds.`, true); return false; }
+        if (name !== escrow.buyer) { addChatMessage("System", "system", `Buyer name mismatch.`, true); return false; }
+        escrow.status = 'completed';
+        saveToLocal();
+        addChatMessage("System", "system", `✅ RELEASED: $${escrow.amount.toFixed(2)} transferred to seller ${escrow.seller}. Escrow #${escrow.id} completed.`, true);
+        renderEscrows();
+        updateStats();
+        return true;
+    }
+    function refundEscrow(id) {
+        const escrow = escrows.find(e => e.id === id);
+        if (!escrow) return;
+        const { name, role } = getCurrentContext();
+        if (!['funded', 'delivered'].includes(escrow.status)) { addChatMessage("System", "system", `Refund impossible: status ${escrow.status}`, true); return false; }
+        if (role !== 'buyer') { addChatMessage("System", "system", `Only buyer can refund.`, true); return false; }
+        if (name !== escrow.buyer) { addChatMessage("System", "system", `Buyer name mismatch for refund.`, true); return false; }
+        escrow.status = 'refunded';
+        saveToLocal();
+        addChatMessage("System", "system", `💸 REFUND: $${escrow.amount.toFixed(2)} returned to buyer ${escrow.buyer}. Escrow #${escrow.id} closed.`, true);
+        renderEscrows();
+        updateStats();
+        return true;
+    }
+    function createEscrow(buyer, seller, amount) {
+        if (!buyer || !seller) { addChatMessage("System", "system", `Missing buyer/seller name`, true); return false; }
+        if (amount <= 0 || isNaN(amount)) { addChatMessage("System", "system", `Invalid amount`, true); return false; }
+        const newEsc = { id: nextId++, buyer: buyer.trim(), seller: seller.trim(), amount: parseFloat(amount), status: 'pending', createdAt: new Date().toISOString() };
+        escrows.push(newEsc);
+        saveToLocal();
+        addChatMessage("System", "system", `🆕 Escrow #${newEsc.id} created: ${buyer} ↔ ${seller} | $${newEsc.amount.toFixed(2)}`, true);
+        renderEscrows();
+        updateStats();
+        return true;
+    }
+    function resetDemo() {
+        escrows = [];
+        nextId = 100;
+        escrows.push(
+            { id: nextId++, buyer: "Alice Chen", seller: "Bob Williams", amount: 450.00, status: "pending", createdAt: new Date().toISOString() },
+            { id: nextId++, buyer: "Sophia Liu", seller: "Marcus Reed", amount: 1200.00, status: "funded", createdAt: new Date().toISOString() },
+            { id: nextId++, buyer: "James Wright", seller: "Olivia Park", amount: 89.99, status: "delivered", createdAt: new Date().toISOString() },
+            { id: nextId++, buyer: "Emma Davis", seller: "Liam Carter", amount: 230.50, status: "completed", createdAt: new Date().toISOString() }
+        );
+        saveToLocal();
+        addChatMessage("System", "system", `🔄 Demo escrows restored (4 active samples)`, true);
+        renderEscrows();
+        updateStats();
+    }
+
+    function updateStats() {
+        totalSpan.innerText = escrows.length;
+        activeSpan.innerText = escrows.filter(e => ['pending','funded','delivered'].includes(e.status)).length;
+    }
+
+    function renderEscrows() {
+        if (!escrowContainer) return;
+        if (escrows.length === 0) { escrowContainer.innerHTML = `<div class="col-span-full text-center p-8 bg-white rounded-2xl"><i class="fas fa-ban text-gray-300 text-4xl"></i><p class="text-gray-500">No escrows</p></div>`; return; }
+        const { name: currentName, role: currentRole } = getCurrentContext();
+        escrowContainer.innerHTML = escrows.map(esc => {
+            const meta = statusMeta[esc.status] || statusMeta.pending;
+            const depositPossible = (esc.status === 'pending' && currentRole === 'buyer' && currentName === esc.buyer);
+            const deliverPossible = (esc.status === 'funded' && currentRole === 'seller' && currentName === esc.seller);
+            const releasePossible = (esc.status === 'delivered' && currentRole === 'buyer' && currentName === esc.buyer);
+            const refundPossible = (['funded','delivered'].includes(esc.status) && currentRole === 'buyer' && currentName === esc.buyer);
+            return `<div class="escrow-card bg-white rounded-xl shadow-md border p-4">
+                        <div class="flex justify-between items-start flex-wrap gap-1"><div class="flex gap-2 items-center"><span class="text-xs font-mono bg-gray-100 px-2 py-1 rounded-full">#${esc.id}</span><span class="text-xs font-medium px-2 py-1 rounded-full ${meta.color}"><i class="fas ${meta.icon} mr-1"></i>${meta.label}</span></div><span class="font-bold text-gray-800">$${esc.amount.toFixed(2)}</span></div>
+                        <div class="grid grid-cols-2 gap-2 my-3 text-sm"><div><span class="text-gray-500 text-xs">Buyer</span><div class="font-semibold">${escapeHtml(esc.buyer)}</div></div><div><span class="text-gray-500 text-xs">Seller</span><div class="font-semibold">${escapeHtml(esc.seller)}</div></div></div>
+                        <div class="flex flex-wrap gap-2 mt-2">${depositPossible ? `<button data-id="${esc.id}" data-action="deposit" class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg"><i class="fas fa-money-bill-wave"></i> Deposit</button>` : ''}${deliverPossible ? `<button data-id="${esc.id}" data-action="deliver" class="bg-amber-600 text-white text-xs px-3 py-1.5 rounded-lg"><i class="fas fa-check-double"></i> Deliver</button>` : ''}${releasePossible ? `<button data-id="${esc.id}" data-action="release" class="bg-indigo-600 text-white text-xs px-3 py-1.5 rounded-lg"><i class="fas fa-hand-holding-usd"></i> Release</button>` : ''}${refundPossible ? `<button data-id="${esc.id}" data-action="refund" class="bg-rose-500 text-white text-xs px-3 py-1.5 rounded-lg"><i class="fas fa-undo-alt"></i> Refund</button>` : ''}</div>
+                    </div>`;
+        }).join('');
+        document.querySelectorAll('[data-action]').forEach(btn => {
+            const id = parseInt(btn.dataset.id);
+            const act = btn.dataset.action;
+            btn.addEventListener('click', (e) => { e.preventDefault(); if(act==='deposit') depositEscrow(id); else if(act==='deliver') markDelivered(id); else if(act==='release') releasePayment(id); else if(act==='refund') refundEscrow(id); });
+        });
+    }
+
+    // Screen sharing logic (Ultraview / WhatsApp style)
+    async function startScreenShare() {
+        try {
+            if (screenStream) {
+                stopScreenShare();
+            }
+            const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+            screenStream = stream;
+            screenVideo.srcObject = stream;
+            screenVideo.onloadedmetadata = () => screenVideo.play();
+            addChatMessage("System", "system", `🖥️ ${getCurrentContext().name} (${getCurrentContext().role}) started screen sharing.`, true);
+            stream.getVideoTracks()[0].onended = () => { stopScreenShare(); addChatMessage("System", "system", `🛑 Screen share stopped (user ended).`, true); };
+        } catch (err) {
+            console.error(err);
+            addChatMessage("System", "system", `⚠️ Screen share failed: ${err.message || "Permission denied"}`, true);
+        }
+    }
+
+    function stopScreenShare() {
+        if (screenStream) {
+            screenStream.getTracks().forEach(track => track.stop());
+            screenStream = null;
+            screenVideo.srcObject = null;
+            addChatMessage("System", "system", `🛑 Screen sharing stopped.`, true);
+        }
+    }
+
+    // send chat message from current user
+    function sendMessage() {
+        const msg = chatInput.value.trim();
+        if (!msg) return;
+        const { name, role } = getCurrentContext();
+        if (!name || name === "Guest") {
+            addChatMessage("System", "system", `Please enter your name before messaging.`, true);
+            return;
+        }
+        addChatMessage(name, role, msg, false);
+        chatInput.value = "";
+        chatInput.focus();
+    }
+
+    // init demo data & load storage
+    function init() {
+        const loaded = loadFromLocal();
+        if (!loaded || escrows.length === 0) {
+            resetDemo();
+        } else {
+            renderEscrows();
+            updateStats();
+            renderChat();
+        }
+        // if no chat messages, add welcome
+        if (chatMessages.length === 0) {
+            addChatMessage("🤖 Welcome", "system", "👋 This is the escrow communication hub. Use your role (Buyer/Seller/Escrow) to chat and coordinate transactions.", true);
+            addChatMessage("Guide", "system", "⚡ Deposit, delivery, release and refund actions appear on escrow cards based on your name+role. Screen share works for all participants.", true);
+        }
+        renderChat();
+    }
+
+    // event listeners
+    createBtn.addEventListener('click', () => { createEscrow(newBuyer.value.trim(), newSeller.value.trim(), parseFloat(newAmount.value)); newBuyer.value = ''; newSeller.value = ''; newAmount.value = ''; });
+    resetBtn.addEventListener('click', () => resetDemo());
+    sendChatBtn.addEventListener('click', sendMessage);
+    chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+    startShareBtn.addEventListener('click', startScreenShare);
+    stopShareBtn.addEventListener('click', stopScreenShare);
+    userNameInput.addEventListener('input', () => renderEscrows());
+    userRoleSelect.addEventListener('change', () => renderEscrows());
+
+    // initial render
+    init();
+    renderEscrows();
+    updateStats();
+    // set default demo name
+    if (!userNameInput.value) userNameInput.value = "Alice Chen";
+</script>
+</body>
+</html>
